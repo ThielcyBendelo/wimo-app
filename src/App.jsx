@@ -1,83 +1,92 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Blog from './pages/Blog.jsx';
-import { Routes, Route } from 'react-router-dom';
+
 import { ThemeProvider } from './contexts/ThemeContext.jsx';
-import Home from './pages/Home';
-import ServicesPage from './pages/ServicesPage';
-import ContactPage from './pages/ContactPage';
-import AboutPage from './pages/AboutPage';
-import ExperiencePage from './pages/ExperiencePage';
-import ProjectsPage from './pages/ProjectsPage';
-import SkillsPage from './pages/SkillsPage';
-import TestimonialsPage from './pages/TestimonialsPage';
-import DashboardPage from './pages/DashboardPage';
-import PaymentPage from './pages/PaymentPage';
-import WorkPage from './pages/WorkPage';
 import PrivateRoute from './components/PrivateRoute';
-import ClientRegistrationPage from './pages/ClientRegistrationPage';
 import ProfessionalSplashScreen from './components/ProfessionalSplashScreen';
-import SecureLogin from './components/SecureLogin';
-import SecureRegister from './components/SecureRegister';
-// Dashboard imports
-import {
-  Login,
-  AdminHome,
-  Clients,
-  Subscribers,
-  PaymentManagement,
-  InvoiceManagement,
-  Analytics,
-  Projects,
-  Messaging,
-  Profile,
-  ProtectedRoute,
-} from './dashboard';
-import FinanceDashboard from './dashboard/FinanceDashboard';
-import AdminLayout from './dashboard/components/AdminLayout';
+
+// --- 1. PORTAIL CAPTIF (Chargement immédiat après scan du QR Code) ---
+import CaptivePortal from './components/CaptivePortal';
+
+// --- 2. PAGES ESSENTIELLES DE LA PLATEFORME WIMO ---
+const Home = lazy(() => import('./pages/Home')); // Présentation & Offres (Transports, Écoles, Institutions)
+const ServicesPage = lazy(() => import('./pages/ServicesPage')); // Solutions Wi-Fi embarqué & sur site
+const AboutPage = lazy(() => import('./pages/AboutPage')); // À propos de WIMO RDC & Sécurité réseau
+const ContactPage = lazy(() => import('./pages/ContactPage')); // Demande de déploiement / Devis B2B
+const PaymentPage = lazy(() => import('./pages/PaymentPage')); // Paiement Mobile Money & Renouvellement Pass
+const ClientRegistrationPage = lazy(() => import('./pages/ClientRegistrationPage')); // Enregistrement Partenaires (Flottes, Écoles)
+
+// --- 3. AUTHENTIFICATION ---
+const SecureLogin = lazy(() => import('./components/SecureLogin'));
+const SecureRegister = lazy(() => import('./components/SecureRegister'));
+
+// --- 4. DASHBOARD D'ADMINISTRATION & GESTION DE FLOTTE WI-FI ---
+const AdminLayout = lazy(() => import('./dashboard/components/AdminLayout'));
+const AdminHome = lazy(() => import('./dashboard/AdminHome')); // Vue globale : Boîtiers en ligne, sessions actives
+const Clients = lazy(() => import('./dashboard/Clients')); // Gestion des partenaires (Taxis, Universités, Institutions)
+const Subscribers = lazy(() => import('./dashboard/Subscribers')); // Usagers Wi-Fi connectés & journaux légaux
+const PaymentManagement = lazy(() => import('./dashboard/PaymentManagement')); // Transactions Mobile Money
+const InvoiceManagement = lazy(() => import('./dashboard/InvoiceManagement')); // Facturation B2B & Reversements
+const Analytics = lazy(() => import('./dashboard/Analytics')); // Consommation Data 4G/5G & Statistiques par ligne/campus
+const FinanceDashboard = lazy(() => import('./dashboard/FinanceDashboard')); // Revenus & Commissions (Revenue Share)
+const Profile = lazy(() => import('./dashboard/Profile')); // Paramètres du compte & Sécurité
+
+// Indicateur de chargement léger
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-stone-950">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-8 h-8 border-4 border-amber-800 border-t-transparent rounded-full animate-spin" />
+      <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+        Chargement WIMO...
+      </span>
+    </div>
+  </div>
+);
 
 const App = () => {
-  const [splashDone, setSplashDone] = React.useState(false);
+  const location = useLocation();
+  // Pas d'écran d'accueil bloquant lors d'un scan QR Code (/connect)
+  const isCaptivePortal = location.pathname.startsWith('/connect');
+  const [splashDone, setSplashDone] = useState(isCaptivePortal);
+
   return (
     <ThemeProvider>
-      {!splashDone && (
+      {!splashDone && !isCaptivePortal ? (
         <ProfessionalSplashScreen onComplete={() => setSplashDone(true)} />
-      )}
-      {splashDone && (
-        <div>
-          <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop closeOnClick pauseOnFocusLoss draggable pauseOnHover />
-          <Suspense fallback={<div>Chargement...</div>}>
+      ) : (
+        <>
+          <ToastContainer
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop
+            closeOnClick
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="colored"
+          />
+
+          <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Route principale du site */}
-              <Route path="/" element={<Home />} />
-              {/* Route Services */}
-              <Route path="/services" element={<ServicesPage />} />
-              {/* Route Contact */}
-              <Route path="/contact" element={<ContactPage />} />
-              {/* Route About */}
-              <Route path="/about" element={<AboutPage />} />
-              {/* Route Experience */}
-              <Route path="/experience" element={<ExperiencePage />} />
-              {/* Route Projects */}
-              <Route path="/projects" element={<ProjectsPage />} />
-              {/* Route Skills */}
-              <Route path="/skills" element={<SkillsPage />} />
-              {/* Route Work */}
-              <Route path="/work" element={<WorkPage />} />
-              {/* Route Testimonials */}
-              <Route path="/testimonials" element={<TestimonialsPage />} />
-              {/* Route Payment */}
+              {/* --- PARCOURS USAGER (SCAN QR CODE) --- */}
+              <Route path="/connect" element={<CaptivePortal />} />
               <Route path="/paiement" element={<PaymentPage />} />
-              {/* Route d'enregistrement des clients */}
-              <Route path="/clients" element={<ClientRegistrationPage />} />
-              {/* Route de connexion utilisateur (formulaire sécurisé) */}
+
+              {/* --- VITRINE & ENRÔLEMENT PARTENAIRES B2B --- */}
+              <Route path="/" element={<Home />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/partenaires" element={<ClientRegistrationPage />} />
+
+              {/* --- CONNEXION & INSCRIPTION --- */}
               <Route path="/login" element={<SecureLogin />} />
-              {/* Route d'inscription utilisateur */}
               <Route path="/register" element={<SecureRegister />} />
-              {/* Blog route */}
-              <Route path="/blog" element={<Blog />} />
-              {/* Routes du dashboard avec layout admin */}
+
+              {/* --- TABLEAU DE BORD GESTIONNAIRE & PARTENAIRES --- */}
               <Route
                 path="/dashboard"
                 element={
@@ -92,19 +101,18 @@ const App = () => {
                 <Route path="payments" element={<PaymentManagement />} />
                 <Route path="invoices" element={<InvoiceManagement />} />
                 <Route path="analytics" element={<Analytics />} />
-                <Route path="projects" element={<Projects />} />
-                <Route path="messages" element={<Messaging />} />
-                <Route path="profile" element={<Profile />} />
                 <Route path="finance" element={<FinanceDashboard />} />
+                <Route path="profile" element={<Profile />} />
               </Route>
-              {/* Route catch-all pour les chemins inconnus */}
-              <Route path="*" element={<Home />} />
+
+              {/* --- REDIRECTION SI ROUTE INCONNUE --- */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
-        </div>
+        </>
       )}
     </ThemeProvider>
   );
-}
+};
 
 export default App;

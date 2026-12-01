@@ -1,16 +1,7 @@
+import React from 'react';
 import { Navigate } from 'react-router-dom';
-import authService from '../services/authService';
 
-/**
- * Composant de protection des routes privées
- * Redirige vers login si non authentifié
- */
-const PrivateRoute = ({ children }) => {
-  if (!authService.isLoggedIn()) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
-};
-
-export default PrivateRoute;
+export default function PrivateRoute({ children }) {
+  const isAuthenticated = Boolean(localStorage.getItem('wimo_admin_token'));
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
+}

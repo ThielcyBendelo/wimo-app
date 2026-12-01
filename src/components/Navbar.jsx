@@ -1,401 +1,111 @@
-import { useState, useEffect } from 'react';
-import { GiEagleEmblem } from 'react-icons/gi';
-import notificationService from '../services/notificationService';
-import audioService from '../services/audioService';
-import analyticsService from '../services/analyticsService';
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Wifi, Menu, X, QrCode, Shield } from 'lucide-react';
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [audioEnabled, setAudioEnabled] = useState(audioService.isEnabled());
-  const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem('theme');
-      if (stored) return stored;
-      if (
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches
-      )
-        return 'dark';
-    } catch {
-      // ignore errors (e.g., SSR or private mode)
-    }
-    return 'light';
-  });
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
 
-  useEffect(() => {
-    try {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-    } catch {
-      // ignore write errors
-    }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    audioService.playClick();
-    analyticsService.trackEvent('theme_toggle', {
-      theme: newTheme,
-      category: 'user_interface',
-    });
-    notificationService.info(
-      `Mode ${newTheme === 'dark' ? 'sombre' : 'clair'} activé`,
-      { autoClose: 2000, icon: newTheme === 'dark' ? '🌙' : '☀️' }
-    );
-  };
-
-  const toggleAudio = async () => {
-    const newState = audioService.toggle();
-    setAudioEnabled(newState);
-
-    analyticsService.trackEvent('audio_toggle', {
-      enabled: newState,
-      category: 'user_preferences',
-    });
-
-    if (newState) {
-      audioService.playSuccess();
-      notificationService.success('🔊 Sons activés', { autoClose: 2000 });
-    } else {
-      notificationService.info('🔇 Sons désactivés', { autoClose: 2000 });
-    }
-  };
-
-  const toggleMenu = () => {
-    console.log('🔥 Toggle menu called, current isOpen:', isOpen);
-    const newState = !isOpen;
-    setIsOpen(newState);
-    console.log('🚀 New isOpen state:', newState);
-
-    // Force re-render check
-    setTimeout(() => {
-      console.log('🔍 State after timeout:', isOpen);
-    }, 100);
-
-    audioService.playClick();
-    analyticsService.trackEvent('mobile_menu_toggle', {
-      isOpen: newState,
-      category: 'navigation',
-    });
-  };
-
-  const handleNavClick = (section, e) => {
-    e.preventDefault();
-    console.log('Nav clicked:', section);
-
-    // Fermer le menu mobile
-    if (isOpen) {
-      setIsOpen(false);
-      console.log('Menu closed');
-    }
-
-    audioService.playNavigate();
-
-    // Tracker la navigation
-    analyticsService.trackEvent('navigation_click', {
-      section: section.replace('#', ''),
-      category: 'navigation',
-    });
-
-    // Attendre que le menu se ferme avant de scroller (mobile)
-    const scrollToSection = () => {
-      const element = document.getElementById(section.replace('#', ''));
-      if (element) {
-        // Offset pour compenser la navbar fixe
-        const yOffset = -80;
-        const y =
-          element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-
-        window.scrollTo({
-          top: y,
-          behavior: 'smooth',
-        });
-
-        // Notification de navigation (subtile)
-        if (section !== '#home') {
-          notificationService.navigate(section.replace('#', ''));
-        }
-      } else {
-        console.log('Element not found:', section);
-      }
-    };
-
-    // Délai pour laisser le menu mobile se fermer
-    if (isOpen) {
-      setTimeout(scrollToSection, 100);
-    } else {
-      scrollToSection();
-    }
-  };
-
-  // Navigation items
-  const navItems = [
-    { href: '#home', label: 'Accueil', icon: '🏠' },
-    { href: '#about', label: 'À propos', icon: '👤' },
-    { href: '#services', label: 'Services', icon: '⚡' },
-    { href: '#skills', label: 'Compétences', icon: '🚀' },
-    { href: '#experience', label: 'Expérience', icon: '💼' },
-    { href: '#projects', label: 'Projets', icon: '🛠️' },
-    { href: '#work', label: 'Travail', icon: '💻' },
-    { href: '#testimonials', label: 'Témoignages', icon: '⭐' },
-    { href: '#contact', label: 'Contact', icon: '📞' },
-    { href: '/blog', label: 'Blog', icon: '📝' },
+  const links = [
+    { name: 'Accueil', path: '/' },
+    { name: 'Solutions Wi-Fi', path: '/services' },
+    { name: 'À propos & Sécurité', path: '/about' },
+    { name: 'Devenir Partenaire', path: '/partenaires' },
+    { name: 'Contact', path: '/contact' },
   ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-dark-100/80 backdrop-blur z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Logo */}
-          <div className="flex items-center gap-2">
-            <GiEagleEmblem className="text-3xl text-[var(--accent-1)]" />
-            <span className="text-2xl font-bold bg-gradient-to-r from-[var(--accent-1)] to-[var(--accent-2)] text-transparent bg-clip-text">
-              Ir Bendelo
-            </span>
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-stone-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        {/* Logo WIMO */}
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-stone-950 flex items-center justify-center text-amber-500 shadow-sm">
+            <Wifi className="w-5 h-5" />
           </div>
-
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex md:items-center md:space-x-8">
-            {navItems.map((item) => (
-              item.href.startsWith('#') ? (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(item.href, e)}
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="text-gray-300 hover:text-white transition-colors"
-                >
-                  {item.label}
-                </a>
-              )
-            ))}
+          <div>
+            <span className="font-bold text-lg tracking-tight text-stone-950 block leading-none">WIMO</span>
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-amber-800">RDC Connect</span>
           </div>
+        </Link>
 
-          {/* Controls (Theme, Audio, Mobile Menu) */}
-          <div className="flex items-center gap-3">
-            {/* Audio toggle */}
-            <button
-              onClick={toggleAudio}
-              onMouseEnter={() => audioService.playHover()}
-              aria-label="Basculer sons"
-              className="p-2 rounded-md text-gray-300 hover:text-white transition-colors"
-              title={audioEnabled ? 'Désactiver les sons' : 'Activer les sons'}
+        {/* Menu Desktop */}
+        <nav className="hidden md:flex items-center gap-7">
+          {links.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              className={`text-sm font-medium transition ${
+                location.pathname === link.path
+                  ? 'text-amber-800 font-semibold'
+                  : 'text-stone-600 hover:text-stone-950'
+              }`}
             >
-              {audioEnabled ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M9 12a3 3 0 013-3m-3 3a3 3 0 01-3-3m3 3v4l-6-4H3a1 1 0 01-1-1V8a1 1 0 011-1h3l6-4v4"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5.586 15H4a1 1 0 01-1-1V8a1 1 0 011-1h1.586l4.707-4.707C10.923 1.663 12 2.109 12 3v18c0 .891-1.077 1.337-1.707.707L5.586 17M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"
-                  />
-                </svg>
-              )}
-            </button>
+              {link.name}
+            </Link>
+          ))}
+        </nav>
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggleTheme}
-              onMouseEnter={() => audioService.playHover()}
-              aria-label="Basculer thème"
-              className="p-2 rounded-md text-gray-300 hover:text-white transition-colors"
-            >
-              {theme === 'dark' ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 6.636L5.636 5.222m12.728 0l-1.414 1.414M7.05 17.364l-1.414 1.414M12 7a5 5 0 100 10 5 5 0 000-10z"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
-                  />
-                </svg>
-              )}
-            </button>
-
-            {/* Mobile menu button */}
-            <button
-              className="md:hidden p-2 rounded-md text-gray-300 hover:text-white transition-colors relative z-50"
-              onClick={() => {
-                console.log('🎯 Button clicked directly!');
-                toggleMenu();
-              }}
-              onMouseEnter={() => audioService.playHover()}
-              aria-label="Toggle menu"
-              type="button"
-            >
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                {isOpen ? (
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                ) : (
-                  <>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 6h16"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 12h16"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 18h16"
-                    />
-                  </>
-                )}
-              </svg>
-            </button>
-          </div>
+        {/* Actions Desktop */}
+        <div className="hidden md:flex items-center gap-3">
+          <Link
+            to="/connect?nas=TAXI_KIN_042"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition"
+          >
+            <QrCode className="w-4 h-4" /> Portail Wi-Fi
+          </Link>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-stone-950 text-white hover:bg-stone-800 transition"
+          >
+            <Shield className="w-3.5 h-3.5 text-amber-400" /> Espace Pro
+          </Link>
         </div>
+
+        {/* Bouton Menu Mobile */}
+        <button
+          onClick={() => setOpen(!open)}
+          className="md:hidden p-2 rounded-lg text-stone-700 hover:bg-stone-100"
+          aria-label="Menu"
+        >
+          {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
       </div>
 
-      {/* Mobile menu */}
-      {isOpen && (
-        <div className="md:hidden bg-dark-200/95 backdrop-blur-md border-t border-purple/20 absolute top-16 left-0 right-0 z-40">
-          <div className="text-center py-2 text-xs text-green-400">
-            🟢 Menu ouvert - État: {isOpen.toString()}
-          </div>
-          <div className="px-2 pt-4 pb-6 space-y-2">
-            {navItems.map((item) => (
-              (
-                item.href.startsWith('#') ? (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    onClick={(e) => {
-                      console.log('Mobile menu item clicked:', item.label);
-                      handleNavClick(item.href, e);
-                    }}
-                    onMouseEnter={() => audioService.playHover()}
-                    className="flex items-center gap-3 px-4 py-3 mx-2 rounded-xl
-                             text-gray-300 hover:text-white 
-                             bg-transparent hover:bg-gradient-to-r hover:from-purple/20 hover:to-pink/20
-                             border border-transparent hover:border-purple/30
-                             transition-all duration-300 hover:scale-105
-                             w-full text-left"
-                  >
-                    <span className="text-lg">{item.icon}</span>
-                    <span className="font-medium">{item.label}</span>
-                  </a>
-                ) : (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center gap-3 px-4 py-3 mx-2 rounded-xl
-                             text-gray-300 hover:text-white 
-                             bg-transparent hover:bg-gradient-to-r hover:from-purple/20 hover:to-pink/20
-                             border border-transparent hover:border-purple/30
-                             transition-all duration-300 hover:scale-105
-                             w-full text-left"
-                  >
-                    <span className="text-lg">{item.icon}</span>
-                    <span className="font-medium">{item.label}</span>
-                  </a>
-                )
-              )
-            ))}
-
-            {/* Separator */}
-            <hr className="border-purple/20 my-4 mx-4" />
-
-            {/* Mobile Theme and Audio controls */}
-            <div className="flex justify-center gap-4 pt-2">
-              <button
-                onClick={() => {
-                  toggleTheme();
-                  // Ne pas fermer le menu pour les contrôles
-                }}
-                onMouseEnter={() => audioService.playHover()}
-                className="p-3 rounded-xl bg-gradient-to-r from-purple/20 to-pink/20 
-                         text-gray-300 hover:text-white border border-purple/30
-                         transition-all duration-300 hover:scale-110"
-                title={`Mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
-              >
-                {theme === 'dark' ? '☀️' : '🌙'}
-              </button>
-
-              <button
-                onClick={() => {
-                  toggleAudio();
-                  // Ne pas fermer le menu pour les contrôles
-                }}
-                onMouseEnter={() => audioService.playHover()}
-                className="p-3 rounded-xl bg-gradient-to-r from-purple/20 to-pink/20 
-                         text-gray-300 hover:text-white border border-purple/30
-                         transition-all duration-300 hover:scale-110"
-                title={audioEnabled ? 'Désactiver sons' : 'Activer sons'}
-              >
-                {audioEnabled ? '🔊' : '🔇'}
-              </button>
-            </div>
+      {/* Menu Mobile Déroulant */}
+      {open && (
+        <div className="md:hidden bg-white border-b border-stone-200 px-4 pt-2 pb-5 space-y-2">
+          {links.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              onClick={() => setOpen(false)}
+              className={`block px-3 py-2.5 rounded-xl text-sm font-medium ${
+                location.pathname === link.path
+                  ? 'bg-amber-50 text-amber-900 font-semibold'
+                  : 'text-stone-700 hover:bg-stone-50'
+              }`}
+            >
+              {link.name}
+            </Link>
+          ))}
+          <div className="pt-3 grid grid-cols-2 gap-2 border-t border-stone-100">
+            <Link
+              to="/connect?nas=TAXI_KIN_042"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-800 text-white"
+            >
+              <QrCode className="w-4 h-4" /> Tester Portail
+            </Link>
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold bg-stone-950 text-white"
+            >
+              Espace Pro
+            </Link>
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }

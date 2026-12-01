@@ -1,165 +1,134 @@
-import { useState, useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-// eslint-disable-next-line no-unused-vars
-import { motion, AnimatePresence } from 'framer-motion';
-import ModernDesktopSidebar from './ModernDesktopSidebar';
-import ModernMobileSidebar from './ModernMobileSidebar';
-import ModernMobileHeader from './ModernMobileHeader';
+import React, { useState } from 'react';
+import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  CreditCard,
+  FileText,
+  BarChart3,
+  Wallet,
+  UserCog,
+  Wifi,
+  LogOut,
+  Menu,
+  X,
+  QrCode,
+} from 'lucide-react';
 
 export default function AdminLayout() {
-  const [isMobile, setIsMobile] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
 
-  // Détection responsive
-  useEffect(() => {
-    const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 1024);
-      if (window.innerWidth >= 1024) {
-        setMobileMenuOpen(false);
-      }
-    };
+  const navItems = [
+    { name: 'Supervision Flotte', path: '/dashboard', icon: LayoutDashboard, end: true },
+    { name: 'Partenaires & Sites', path: '/dashboard/clients', icon: Building2 },
+    { name: 'Usagers & Sessions', path: '/dashboard/subscribers', icon: Users },
+    { name: 'Mobile Money', path: '/dashboard/payments', icon: CreditCard },
+    { name: 'Revenus & Commissions', path: '/dashboard/finance', icon: Wallet },
+    { name: 'Facturation B2B', path: '/dashboard/invoices', icon: FileText },
+    { name: 'Consommation Data', path: '/dashboard/analytics', icon: BarChart3 },
+    { name: 'Paramètres & Sécurité', path: '/dashboard/profile', icon: UserCog },
+  ];
 
-    checkScreenSize();
-    window.addEventListener('resize', checkScreenSize);
-    return () => window.removeEventListener('resize', checkScreenSize);
-  }, []);
-
-  // Fermer menu mobile lors du changement de route
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location]);
-
-  // Animation de transition entre pages
-  const pageVariants = {
-    initial: { opacity: 0, x: 20 },
-    in: { opacity: 1, x: 0 },
-    out: { opacity: 0, x: -20 },
-  };
-
-  const pageTransition = {
-    type: 'tween',
-    ease: 'anticipate',
-    duration: 0.4,
+  const handleLogout = () => {
+    localStorage.removeItem('wimo_admin_token');
+    navigate('/login');
   };
 
   return (
-    <div className="admin-layout min-h-screen bg-gradient-to-br from-white via-gray-100 to-white">
-      {/* Version Desktop */}
-      {!isMobile ? (
-        <div className="flex">
-          {/* Sidebar Desktop */}
-          <ModernDesktopSidebar />
-
-          {/* Main Content */}
-          <div className="flex-1 min-h-screen">
-            <main className="relative overflow-hidden">
-              {/* Background Pattern */}
-              <div className="absolute inset-0 opacity-5">
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpolygon points='50 0 60 40 100 50 60 60 50 100 40 60 0 50 40 40'/%3E%3C/g%3E%3C/svg%3E")`,
-                  }}
-                />
-              </div>
-
-              {/* Content avec animation */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial="initial"
-                  animate="in"
-                  exit="out"
-                  variants={pageVariants}
-                  transition={pageTransition}
-                  className="relative z-10"
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
-            </main>
-          </div>
-        </div>
-      ) : (
-        /* Version Mobile */
-        <div className="flex flex-col min-h-screen">
-          {/* Header Mobile */}
-          <ModernMobileHeader
-            onMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
-            isMenuOpen={mobileMenuOpen}
-          />
-
-          {/* Sidebar Mobile */}
-          <ModernMobileSidebar
-            isOpen={mobileMenuOpen}
-            onClose={() => setMobileMenuOpen(false)}
-          />
-
-          {/* Main Content Mobile */}
-          <div className="flex-1 pt-16">
-            <main className="relative overflow-hidden min-h-full">
-              {/* Background Pattern Mobile */}
-              <div className="absolute inset-0 opacity-5">
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='1.5'/%3E%3C/g%3E%3C/svg%3E")`,
-                  }}
-                />
-              </div>
-
-              {/* Content avec animation */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial="initial"
-                  animate="in"
-                  exit="out"
-                  variants={pageVariants}
-                  transition={pageTransition}
-                  className="relative z-10"
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
-            </main>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#faf9f6] text-stone-900 flex">
+      {/* Overlay Mobile */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-stone-950/60 backdrop-blur-xs lg:hidden print:hidden"
+        />
       )}
 
-      {/* Scroll to Top Button */}
-      <motion.button
-        initial={{ opacity: 0, scale: 0 }}
-        animate={{ opacity: 1, scale: 1 }}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className="fixed bottom-6 right-6 w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center z-40"
+      {/* Sidebar Latérale (masquée à l'impression des QR Codes) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-stone-950 text-stone-200 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 print:hidden ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <svg
-          className="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 10l7-7m0 0l7 7m-7-7v18"
-          />
-        </svg>
-      </motion.button>
-
-      {/* Footer Credit */}
-      <div className="fixed bottom-2 left-2 opacity-20 hover:opacity-60 transition-opacity pointer-events-none">
-        <div className="flex items-center space-x-2 text-slate-300 text-xs">
-          <div className="w-6 h-6 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-            <span className="text-white text-xs font-bold">IR</span>
-          </div>
-          <span>Ir Bendelo Dashboard Pro © 2024</span>
+        <div className="h-16 px-5 flex items-center justify-between border-b border-stone-800">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-amber-800/30 border border-amber-500/40 flex items-center justify-center text-amber-400">
+              <Wifi className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="font-bold text-white tracking-tight block leading-none">WIMO ADMIN</span>
+              <span className="text-[10px] text-amber-400 uppercase tracking-widest">RDC Control Center</span>
+            </div>
+          </Link>
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-stone-400 hover:text-white">
+            <X className="w-5 h-5" />
+          </button>
         </div>
+
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.end}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition ${
+                  isActive
+                    ? 'bg-amber-800 text-white font-semibold shadow-sm'
+                    : 'text-stone-400 hover:bg-stone-900 hover:text-white'
+                }`
+              }
+            >
+              <item.icon className="w-4 h-4 shrink-0" />
+              {item.name}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-stone-800 space-y-2">
+          <Link
+            to="/connect?nas=TAXI_KIN_042"
+            className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-400 text-xs font-semibold border border-stone-800"
+          >
+            <QrCode className="w-3.5 h-3.5" /> Ouvrir Portail Captif
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="flex items-center justify-center gap-2 w-full py-2 rounded-xl text-stone-400 hover:text-red-400 hover:bg-stone-900 text-xs font-medium transition"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Déconnexion
+          </button>
+        </div>
+      </aside>
+
+      {/* Contenu Principal */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 bg-white border-b border-stone-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 print:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-stone-700 hover:bg-stone-100"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="text-sm sm:text-base font-bold text-stone-950">
+              Gestion des Infrastructures Wi-Fi
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              Serveur RADIUS Actif
+            </span>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto print:p-0">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

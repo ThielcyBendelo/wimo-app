@@ -15,95 +15,76 @@ export const logoImage = '/images/logolouiscar.jpeg';
 export const logoImages = '/images/logolouiscar.jpeg';
 
 export const about =
-  "Expert en relations publiques doté d'une solide expertise en maintenance système, j'assure la synergie entre la performance technique de nos outils et le rayonnement de notre agence. Mon rôle : garantir que nos systèmes ne tombent jamais et que nos partenariats ne cessent de croître.";
+  "Expert en design UX/UI avec une passion pour la création d'expériences utilisateur intuitives et esthétiques. Avec plus de 5 ans d'expérience dans le domaine, j'ai travaillé sur une variété de projets allant des applications mobiles aux plateformes web complexes. Mon approche combine une compréhension approfondie des besoins des utilisateurs avec une expertise technique pour concevoir des interfaces qui sont à la fois fonctionnelles et visuellement attrayantes. Je suis constamment à la recherche de nouvelles tendances en matière de design et de technologies émergentes pour offrir des solutions innovantes à mes clients.";
 
-export const skills = [
-  'Négociation',
-  'Communication de crise',
-  'Vulgarisation technique',
-  'Gestion de projet',
+export const skills = {
+  // Conception d'Interface & Design Visuels
+  uiDesign: [
+    { name: 'Figma Mastery', level: 'Expert' },
+    { name: 'Design Systems (Atomes/Molécules)', level: 'Expert' },
+    { name: 'Maquettage Haute-Fidélité', level: 'Expert' },
+    { name: 'Micro-animations & Prototypes', level: 'Avancé' },
+    { name: 'Responsive & Adaptive Design', level: 'Expert' }
+  ],
 
-  // Systèmes et réseaux
+  // Expérience Utilisateur & Stratégie
+  uxResearch: [
+    { name: 'User Research & Personas', level: 'Expert' },
+    { name: 'Architecture de l’information', level: 'Avancé' },
+    { name: 'User Flows & Wireframing', level: 'Expert' },
+    { name: 'Tests Utilisateurs & Audits UX', level: 'Avancé' },
+    { name: 'Accessibilité Web (WCAG)', level: 'Avancé' }
+  ],
+
+  // Interaction Tech (Bridge avec les Devs)
+  technical: [
+    { name: 'Intégration HTML5 / CSS3 (Tailwind)', level: 'Avancé' },
+    { name: 'Design Thinking Methodology', level: 'Expert' },
+    { name: 'Livrables Developer-Friendly', level: 'Expert' },
+    { name: 'Optimisation de performance visuelle', level: 'Avancé' }
+  ],
+
+  // Soft Skills & Agence
+  management: [
+    { name: 'Gestion de projet Agile/Scrum', level: 'Expert' },
+    { name: 'Négociation & Client Management', level: 'Avancé' },
+    { name: 'Communication Inter-équipes', level: 'Expert' },
+    { name: 'Vulgarisation de concepts créatifs', level: 'Expert' }
+  ]
+};
+
  
-  'Administration Linux/Windows',
-  'Docker',
-  'gestion de serveurs Cloud (AWS/Vercel/DigitalOcean)',
-  'Monotoring (Prometheus, Grafana)',
 
-  // Communication
-  'Rédaction de communiqués',
-  'Réseaux sociaux professionnels (LinkedIn)',
-  'Organisation d/événements IT.',
-
-  // Sécurité
-  'Audits de sécurité système', 
-  'Gestion des sauvegardes',
-  'Protocoles de protection des données (RGPD)', 
-];
+ 
+  
 
 export const experiences = [
   {
-    role: 'Communication & Image',
+    role: 'Lead UI/UX Designer & Product Strategist',
     company: 'Muamokel Agency',
-    year: '2026-Présent',
-    type: 'Stratégie de communication externe',
+    year: '2025 - Présent',
+    type: 'Full-time',
     description:
-      "Concevoir et diffuser le narratif de l'agence (expertises en code, nouvelles technologies, transformation digitale) auprès des médias et des partenaires.",
+      "Direction artistique et conception d'interfaces haute-fidélité. Création de Design Systems scalables et optimisation des parcours utilisateurs (UX) pour des solutions SaaS et e-commerce. Traduction des besoins business en narratifs visuels cohérents et gestion du hand-off technique avec les équipes de développement informatique.",
   },
-
   {
-    role: 'Communication & Image',
+    role: 'UX Researcher & Interface Specialist',
     company: 'Muamokel Agency',
-    year: '2025-Présent',
-    type: 'Événementiel et Presse ',
+    year: '2024 - 2025',
+    type: 'Full-time',
     description:
-      "Organiser des webinaires, des conférences ou des lancements de produits informatiques et rédiger des communiqués de presse ciblés.",
-  },
-
-  {
-    role: 'Communication & Image',
-    company: 'Muamokel Agency',
-    year: '2025-Présent',
-    type: 'Veille et Gestion de crise',
-    description:
-      " Anticiper les risques de réputation liés à des bugs ou des cyberattaques et mettre en place des plans de communication de crise. ",
-  },
-
-  {
-    role: 'Support & Infrastructure',
-    company: 'Mwamokel Agency',
-    year: '2025-Présent',
-    type: 'Entretien du parc informatique',
-    description:
-      "Installer, configurer et mettre à jour le matériel (serveurs, PC) et les licences logicielles nécessaires au développement.",
+      "Audit ergonomique et recherche utilisateur pour minimiser les points de friction. Conception de prototypes interactifs avancés et de wireframes basse-fidélité. Expertise en accessibilité numérique (WCAG) et mise en conformité visuelle pour les infrastructures Cloud et applications métiers critiques.",
   },
   {
-    role: 'Support & Infrastructure',
+    role: 'Infrastructure & System Designer',
     company: 'Mwamokel Agency',
-    year: '2023-Présent',
-    type: 'Sécurité et Sauvegarde',
+    year: '2023 - 2024',
+    type: 'Contract',
     description:
-      'Mettre en place des solutions de cybersécurité, gérer les VPN, les certificats SSL et assurer la pérennité des données par des sauvegardes régulières.',
-  },
-  {
-    role: 'Support & Infrastructure',
-    company: 'Mwamokel Agency',
-    year: '2025-Présent',
-    type: 'Support technique (Helpdesk)',
-    description:
-      "Diagnostiquer et réparer les pannes réseaux ou hardware pour minimiser les interruptions de service.",
-  },
-
- {
-    role: 'Support & Infrastructure',
-    company: 'Mwamokel Agency',
-    year: '2025-Présent',
-    type: 'Gestion des accès Cloud :',
-    description:
-      "Administrer les services Cloud (Office 365, AWS, Azure) pour garantir l'accessibilité des projets n'importe où.",
-  },
-
+      "Optimisation de l'expérience utilisateur interne par la configuration d'environnements de travail haute performance. Gestion du design de service (Service Design) pour les protocoles de sécurité et maintenance des interfaces d'administration serveurs (Cloud/SaaS).",
+  }
 ];
+
 
 export const projets = [
   {

@@ -1,336 +1,147 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import authService from '../services/authService';
-import {
-  fetchClients,
-  addClient,
-  updateClient,
-  deleteClient as apiDeleteClient,
-} from '../services/clientApi';
+import React, { useState } from 'react';
+import { toast } from 'react-toastify';
+import { Building2, Bus, GraduationCap, CheckCircle2 } from 'lucide-react';
+import Navbar from '../components/Navbar';
 
 export default function ClientRegistrationPage() {
-  // Filtrage avancé par date
-  const [filterDate, setFilterDate] = useState('');
-  // Recherche dynamique
-  const [search, setSearch] = useState('');
-  // Pagination
-  const [page, setPage] = useState(1);
-  const pageSize = 5;
-  const [clients, setClients] = useState([]);
-  // Charger les clients depuis l'API au montage
-  useEffect(() => {
-    fetchClients()
-      .then(setClients)
-      .catch(() => setError('Impossible de charger les clients'));
-  }, []);
-  // Filtrage combiné
-  const filteredClients = clients.filter(
-    (c) =>
-      (c.name.toLowerCase().includes(search.toLowerCase()) ||
-        c.email.toLowerCase().includes(search.toLowerCase())) &&
-      (filterDate ? c.date === filterDate : true)
-  );
-  const totalPages = Math.ceil(filteredClients.length / pageSize);
-  const paginatedClients = filteredClients.slice(
-    (page - 1) * pageSize,
-    page * pageSize
-  );
-  // Export CSV
-  const handleExportCSV = () => {
-    const headers = ['Nom', 'Email', 'Date'];
-    const rows = filteredClients.map((c) => [c.name, c.email, c.date]);
-    let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += headers.join(',') + '\n';
-    csvContent += rows.map((e) => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'clients.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-  const navigate = useNavigate();
-  // Restriction de sécurité : rediriger si non connecté ou mauvais rôle
-  useEffect(() => {
-    const user = authService.getCurrentUser();
-    if (
-      !user ||
-      user.role !== 'admin' ||
-      user.isSuspended ||
-      user.isActive === false
-    ) {
-      navigate('/login');
-    }
-  }, [navigate]);
-  // Recherche dynamique
-  const [form, setForm] = useState({ name: '', email: '' });
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [editId, setEditId] = useState(null);
-  const [editForm, setEditForm] = useState({ name: '', email: '' });
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  const [submitted, setSubmitted] = useState(false);
+  const [formData, setFormData] = useState({
+    orgName: '',
+    orgType: 'TRANSPORT',
+    contactName: '',
+    phone: '+243',
+    city: 'Kinshasa',
+    unitsCount: '1-5',
+  });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
-    if (!form.name || !form.email) {
-      setError('Nom et email requis');
-      return;
-    }
-    addClient({
-      name: form.name,
-      email: form.email,
-      date: new Date().toISOString().slice(0, 10),
-    })
-      .then((newClient) => {
-        setClients([...clients, newClient]);
-        setForm({ name: '', email: '' });
-        setSuccess('Client ajouté avec succès !');
-      })
-      .catch(() => setError("Erreur lors de l'ajout du client"));
-  };
-
-  const handleEditChange = (e) => {
-    setEditForm({ ...editForm, [e.target.name]: e.target.value });
-  };
-
-  const handleEdit = (client) => {
-    setEditId(client.id);
-    setEditForm({ name: client.name, email: client.email });
-  };
-
-  const handleEditSave = (id) => {
-    updateClient(id, { name: editForm.name, email: editForm.email })
-      .then((updated) => {
-        setClients(clients.map((c) => (c.id === id ? updated : c)));
-        setEditId(null);
-        setEditForm({ name: '', email: '' });
-        setSuccess('Client modifié avec succès !');
-      })
-      .catch(() => setError('Erreur lors de la modification du client'));
-  };
-
-  const handleDelete = (id) => {
-    setError('');
-    setSuccess('');
-    if (window.confirm('Voulez-vous vraiment supprimer ce client ?')) {
-      apiDeleteClient(id)
-        .then(() => {
-          setClients(clients.filter((c) => c.id !== id));
-          setSuccess('Client supprimé avec succès !');
-        })
-        .catch(() => setError('Erreur lors de la suppression du client'));
-    }
+    setSubmitted(true);
+    toast.success('Votre demande de partenariat WIMO a bien été enregistrée !');
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-dark-200 to-dark-300 px-4 py-8">
-      {/* Bouton retour site principal */}
-      <div className="mb-6 flex justify-start">
-        <button
-          type="button"
-          className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition"
-          onClick={() => navigate('/')}
-        >
-          ← Retour au site principal
-        </button>
-      </div>
-      {/* Header + Logo */}
-      <header className="flex items-center gap-4 mb-8">
-        <img
-          src="/images/logo.png"
-          alt="Logo"
-          className="h-12 w-12 rounded-full shadow-lg"
-        />
-        <h1 className="text-3xl font-bold text-white">
-          Enregistrement des Clients
-        </h1>
-      </header>
+    <div className="min-h-screen bg-[#faf9f6] text-stone-900">
+      <Navbar />
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-stone-200 shadow-sm">
+          {submitted ? (
+            <div className="text-center py-8 space-y-4">
+              <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
+              <h2 className="text-2xl font-bold text-stone-950">Demande transmise avec succès</h2>
+              <p className="text-sm text-stone-600">
+                Notre équipe technique basée à {formData.city} vous contactera sous 24h au <strong>{formData.phone}</strong> pour planifier l'installation de vos boîtiers Wi-Fi.
+              </p>
+            </div>
+          ) : (
+            <>
+              <h1 className="text-2xl font-bold text-stone-950">Devenir Partenaire WIMO</h1>
+              <p className="text-sm text-stone-600 mt-1 mb-6">
+                Équipez vos véhicules, votre établissement scolaire ou votre institution et générez des revenus.
+              </p>
 
-      {/* Barre de recherche dynamique + Filtrage avancé + Export CSV */}
-      <div className="mb-8 max-w-md mx-auto flex flex-col gap-2">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-4 py-2 rounded-lg bg-dark-100/50 border text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple mb-2"
-          placeholder="Rechercher un client par nom ou email..."
-        />
-        <input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="w-full px-4 py-2 rounded-lg bg-dark-100/50 border text-white focus:outline-none focus:ring-2 focus:ring-purple mb-2"
-        />
-        <button
-          type="button"
-          onClick={handleExportCSV}
-          className="w-full py-2 bg-gradient-to-r from-green-500 to-green-700 text-white font-semibold rounded-lg hover:scale-105 transition"
-        >
-          Exporter la liste (CSV)
-        </button>
-      </div>
-      {/* Registration Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="mb-8 bg-dark-300/80 p-6 rounded-xl shadow-lg max-w-md mx-auto"
-      >
-        <h2 className="text-xl font-semibold text-white mb-4">
-          Ajouter un client
-        </h2>
-        {error && <div className="mb-4 text-red-400">{error}</div>}
-        {success && <div className="mb-4 text-green-400">{success}</div>}
-        <div className="mb-4">
-          <label htmlFor="name" className="block text-sm text-gray-300 mb-2">
-            Nom complet
-          </label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            value={form.name}
-            onChange={handleChange}
-            className="w-full px-4 py-2 rounded-lg bg-dark-100/50 border text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple"
-            placeholder="Nom du client"
-          />
-        </div>
-        <div className="mb-4">
-          <label htmlFor="email" className="block text-sm text-gray-300 mb-2">
-            Email
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            value={form.email || ''}
-            onChange={handleChange}
-            className="w-full px-4 py-2 rounded-lg bg-dark-100/50 border text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple"
-            placeholder="bendelothielcy@gmail.com"
-          />
-        </div>
-        <button
-          type="submit"
-          className="w-full py-2 bg-gradient-to-r from-purple to-pink text-white font-semibold rounded-lg hover:scale-105 transition"
-        >
-          Ajouter
-        </button>
-      </form>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-stone-600 mb-2">Type d'activité</label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {[
+                      { id: 'TRANSPORT', label: 'Transport / Taxi', icon: Bus },
+                      { id: 'EDUCATION', label: 'École / Univ.', icon: GraduationCap },
+                      { id: 'INSTITUTION', label: 'Institution', icon: Building2 },
+                    ].map((type) => (
+                      <button
+                        type="button"
+                        key={type.id}
+                        onClick={() => setFormData({ ...formData, orgType: type.id })}
+                        className={`p-3 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1.5 transition ${
+                          formData.orgType === type.id
+                            ? 'bg-stone-950 text-white border-stone-950'
+                            : 'bg-stone-50 text-stone-700 border-stone-200'
+                        }`}
+                      >
+                        <type.icon className="w-4 h-4 text-amber-500" />
+                        {type.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-      {/* Clients Table */}
-      <section className="max-w-2xl mx-auto bg-dark-300/80 p-6 rounded-xl shadow-lg">
-        <h2 className="text-xl font-semibold text-white mb-4">
-          Liste des inscrits
-        </h2>
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-dark-400 text-gray-200">
-              <th className="py-2 px-4">Nom</th>
-              <th className="py-2 px-4">Email</th>
-              <th className="py-2 px-4">Date</th>
-              <th className="py-2 px-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginatedClients.map((client) => (
-              <tr key={client.id} className="border-b border-gray-700">
-                {editId === client.id ? (
-                  <>
-                    <td className="py-2 px-4 text-white">
-                      <input
-                        type="text"
-                        name="name"
-                        value={editForm.name}
-                        onChange={handleEditChange}
-                        className="px-2 py-1 rounded bg-dark-100/50 text-white border"
-                      />
-                    </td>
-                    <td className="py-2 px-4 text-gray-300">
-                      <input
-                        type="email"
-                        name="email"
-                        value={editForm.email}
-                        onChange={handleEditChange}
-                        className="px-2 py-1 rounded bg-dark-100/50 text-white border"
-                      />
-                    </td>
-                    <td className="py-2 px-4 text-gray-400">{client.date}</td>
-                    <td className="py-2 px-4">
-                      <button
-                        className="mr-2 px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700"
-                        onClick={() => handleEditSave(client.id)}
-                      >
-                        Sauver
-                      </button>
-                      <button
-                        className="px-3 py-1 bg-gray-500 text-white rounded hover:bg-gray-600"
-                        onClick={() => setEditId(null)}
-                      >
-                        Annuler
-                      </button>
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td className="py-2 px-4 text-white">{client.name}</td>
-                    <td className="py-2 px-4 text-gray-300">{client.email}</td>
-                    <td className="py-2 px-4 text-gray-400">{client.date}</td>
-                    <td className="py-2 px-4">
-                      <button
-                        className="mr-2 px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
-                        onClick={() => handleEdit(client)}
-                      >
-                        Éditer
-                      </button>
-                      <button
-                        className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
-                        onClick={() => handleDelete(client.id)}
-                      >
-                        Supprimer
-                      </button>
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {/* Pagination */}
-        <div className="flex justify-center items-center gap-2 mt-4">
-          <button
-            type="button"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-            className="px-3 py-1 rounded bg-dark-100 text-white disabled:opacity-50"
-          >
-            Précédent
-          </button>
-          <span className="text-white">
-            Page {page} / {totalPages || 1}
-          </span>
-          <button
-            type="button"
-            disabled={page === totalPages || totalPages === 0}
-            onClick={() => setPage(page + 1)}
-            className="px-3 py-1 rounded bg-dark-100 text-white disabled:opacity-50"
-          >
-            Suivant
-          </button>
+                <div>
+                  <label className="block text-xs font-semibold uppercase text-stone-600 mb-1">Nom de la société / Établissement</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.orgName}
+                    onChange={(e) => setFormData({ ...formData, orgName: e.target.value })}
+                    placeholder="Ex: Flotte Express Kinshasa / Institut Supérieur..."
+                    className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm focus:outline-none focus:border-amber-800"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-stone-600 mb-1">Nom du responsable</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.contactName}
+                      onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm focus:outline-none focus:border-amber-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-stone-600 mb-1">Téléphone WhatsApp</label>
+                    <input
+                      type="tel"
+                      required
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm focus:outline-none focus:border-amber-800"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-stone-600 mb-1">Ville (RDC)</label>
+                    <select
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm focus:outline-none focus:border-amber-800"
+                    >
+                      <option>Kinshasa</option>
+                      <option>Lubumbashi</option>
+                      <option>Goma</option>
+                      <option>Matadi</option>
+                      <option>Kolwezi</option>
+                      <option>Kisangani</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-stone-600 mb-1">Nombre de véhicules / sites</label>
+                    <select
+                      value={formData.unitsCount}
+                      onChange={(e) => setFormData({ ...formData, unitsCount: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm focus:outline-none focus:border-amber-800"
+                    >
+                      <option value="1-5">1 à 5 unités</option>
+                      <option value="6-20">6 à 20 unités</option>
+                      <option value="21-100">21 à 100 unités</option>
+                      <option value="100+">Plus de 100 unités</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 mt-2 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-semibold text-sm transition shadow-md"
+                >
+                  Soumettre ma demande d'équipement
+                </button>
+              </form>
+            </>
+          )}
         </div>
-      </section>
-      {/* Bouton Laisser un avis */}
-      <div className="max-w-xl mx-auto mb-10 flex justify-center">
-        <button
-          type="button"
-          className="bg-gradient-to-r from-purple to-pink text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:scale-105 transition"
-          onClick={() => (window.location.href = '/#testimonials')}
-        >
-          Laisser un avis
-        </button>
       </div>
     </div>
   );

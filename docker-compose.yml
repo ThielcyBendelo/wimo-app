@@ -6,7 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: louiscar-web
+    container_name: designer
     ports:
       - '80:80'
     environment:
