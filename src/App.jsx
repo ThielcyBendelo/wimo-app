@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { ThemeProvider } from './contexts/ThemeContext.jsx';
 import PrivateRoute from './components/PrivateRoute';
 import ProfessionalSplashScreen from './components/ProfessionalSplashScreen';
+import VoucherGenerator from './pages/VoucherGenerator';
 
 // --- 1. PORTAIL CAPTIF (Chargement immédiat après scan du QR Code) ---
 import CaptivePortal from './components/CaptivePortal';
@@ -103,6 +104,7 @@ const App = () => {
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="finance" element={<FinanceDashboard />} />
                 <Route path="profile" element={<Profile />} />
+                 <Route path="vouchers" element={<VoucherGenerator />} />
               </Route>
 
               {/* --- REDIRECTION SI ROUTE INCONNUE --- */}

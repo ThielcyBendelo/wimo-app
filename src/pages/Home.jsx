@@ -5,11 +5,11 @@ import Navbar from '../components/Navbar';
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-stone-900 font-sans">
+    <div className="min-h-screen bg-[#faf9f6] pt-0 text-stone-900 font-sans">
       <Navbar />
 
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <section className="relative overflow-hidden pt-0 pb-15 lg:pt-20 lg:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-900/10 border border-amber-800/20 text-amber-900 text-xs font-semibold">

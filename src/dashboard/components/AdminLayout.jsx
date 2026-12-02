@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Ticket } from 'lucide-react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -28,6 +29,8 @@ export default function AdminLayout() {
     { name: 'Revenus & Commissions', path: '/dashboard/finance', icon: Wallet },
     { name: 'Facturation B2B', path: '/dashboard/invoices', icon: FileText },
     { name: 'Consommation Data', path: '/dashboard/analytics', icon: BarChart3 },
+    // 2. Ajoutez cet élément dans votre liste de liens du menu latéral :
+    { name: 'Tickets & QR Codes',path: '/admin/vouchers',icon: Ticket,},
     { name: 'Paramètres & Sécurité', path: '/dashboard/profile', icon: UserCog },
   ];
 

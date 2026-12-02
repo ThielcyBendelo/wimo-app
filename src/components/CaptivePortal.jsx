@@ -1,7 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { QRCodeSVG } from 'qrcode.react';
-import { Wifi, ShieldCheck, Smartphone, X, QrCode, CreditCard, CheckCircle2, Loader2, GraduationCap, Bus } from 'lucide-react';
+import {
+  Wifi,
+  ShieldCheck,
+  Smartphone,
+  X,
+  QrCode,
+  CreditCard,
+  CheckCircle2,
+  Loader2,
+  GraduationCap,
+  Bus,
+  Building2,
+  UserCheck,
+  Ticket,
+  Clock,
+  BookOpen,
+  Zap,
+} from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1/portal';
 
@@ -13,40 +30,127 @@ export default function CaptivePortal() {
   const uamIp = params.get('uamip') || '192.168.1.1';
   const uamPort = params.get('uamport') || '3990';
 
-  const [step, setStep] = useState('AUTH'); // AUTH -> OTP -> PLANS -> CONNECTED
+  const [step, setStep] = useState('AUTH'); // AUTH -> OTP -> PLANS -> VOUCHER -> CONNECTED
   const [context, setContext] = useState(null);
-  const [phoneNumber, setPhoneNumber] = useState('+243');
+  const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('wimo_phone') || '+243');
   const [matricule, setMatricule] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const [voucherCode, setVoucherCode] = useState('');
   const [user, setUser] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [provider, setProvider] = useState('MPESA');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [radiusCreds, setRadiusCreds] = useState(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
 
-  // 2. Ajoutez cet état dans CaptivePortal() :
-const [showQrModal, setShowQrModal] = useState(false);
-const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
+  // États pour le mode Institution & Entreprise (Registre Visiteur)
+  const [visitorName, setVisitorName] = useState('');
+  const [visitorCompany, setVisitorCompany] = useState('');
+  const [hostName, setHostName] = useState('');
+
+  const [showQrModal, setShowQrModal] = useState(false);
+  const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
 
   const routerFormRef = useRef(null);
 
+  // 1. Chargement du contexte du Hotspot + vérification silencieuse du Pass Roaming
   useEffect(() => {
-    axios.get(`${API_URL}/context?nas=${nasId}`)
-      .then(res => {
+    axios
+      .get(`${API_URL}/context?nas=${nasId}`)
+      .then((res) => {
         setContext(res.data);
         if (res.data.plans?.length > 0) setSelectedPlan(res.data.plans[0]);
+
+        const orgType = res.data?.hotspot?.organization?.type;
+        const isEdu = orgType === 'EDUCATION' || nasId.startsWith('UNIV_') || nasId.startsWith('ECOLE_');
+        const isInst = orgType === 'INSTITUTION' || nasId.startsWith('INST_') || nasId.startsWith('CORP_');
+
+        // Uniquement pour les Transports : passage direct aux forfaits (Mode Express sans OTP)
+        if (!isEdu && !isInst) {
+          setStep('PLANS');
+        }
       })
       .catch(() => setError('Impossible de joindre le serveur Wi-Fi.'));
-  }, [nasId]);
+
+    // Vérification automatique du Pass Roaming multi-véhicules
+    const roamingToken = localStorage.getItem('wimo_roaming_token');
+    if (roamingToken) {
+      axios
+        .post(`${API_URL}/roaming/check`, { roamingToken, nasIdentifier: nasId, clientMac })
+        .then((res) => {
+          if (res.data.active) {
+            setRadiusCreds(res.data.radiusCredentials);
+            setRemainingSeconds(res.data.remainingSeconds || 1800);
+            setStep('CONNECTED');
+            setTimeout(() => {
+              if (routerFormRef.current && window.location.hostname !== 'localhost') {
+                routerFormRef.current.submit();
+              }
+            }, 1500);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [nasId, clientMac]);
+
+  // 2. Compte à rebours en temps réel une fois connecté
+  useEffect(() => {
+    if (step !== 'CONNECTED' || remainingSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [step, remainingSeconds]);
+
+  const formatTime = (secs) => {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return `${h > 0 ? h + 'h ' : ''}${m}m ${s}s`;
+  };
+
+  // Enregistrement Visiteur Temporaire (Mode Institution / Entreprise)
+  const handleRegisterVisitor = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    localStorage.setItem('wimo_phone', phoneNumber);
+
+    try {
+      const res = await axios.post(`${API_URL}/visitor/register`, {
+        fullName: visitorName,
+        company: visitorCompany,
+        hostName,
+        phoneNumber,
+        hotspotNas: nasId,
+        clientMac,
+      });
+
+      setRadiusCreds(res.data.radiusCredentials);
+      setRemainingSeconds(res.data.expiresInSeconds || 14400);
+      setStep('CONNECTED');
+
+      setTimeout(() => {
+        if (routerFormRef.current && window.location.hostname !== 'localhost') {
+          routerFormRef.current.submit();
+        }
+      }, 1500);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erreur lors de l’enregistrement visiteur.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    localStorage.setItem('wimo_phone', phoneNumber);
     try {
       const res = await axios.post(`${API_URL}/otp/send`, { phoneNumber, matricule });
-      if (res.data.devOtp) setOtpCode(res.data.devOtp); // Auto-remplissage en mode dev
+      if (res.data.devOtp) setOtpCode(res.data.devOtp);
       setStep('OTP');
     } catch (err) {
       setError(err.response?.data?.error || 'Erreur d’envoi du code');
@@ -62,6 +166,9 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
     try {
       const res = await axios.post(`${API_URL}/otp/verify`, { phoneNumber, otpCode });
       localStorage.setItem('wimo_token', res.data.token);
+      if (res.data.user?.roamingToken) {
+        localStorage.setItem('wimo_roaming_token', res.data.user.roamingToken);
+      }
       setUser(res.data.user);
       setStep('PLANS');
     } catch (err) {
@@ -71,50 +178,112 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
     }
   };
 
+  // 3. Activation Wi-Fi (Fonctionne avec ou sans étape OTP préalable en mode Express)
   const handleActivateWifi = async () => {
+    if (!phoneNumber || phoneNumber.length < 10) {
+      setError('Veuillez saisir un numéro Mobile Money valide (+243...).');
+      return;
+    }
     setLoading(true);
     setError('');
+    localStorage.setItem('wimo_phone', phoneNumber);
+
     try {
       const res = await axios.post(`${API_URL}/activate-session`, {
-        userId: user.id,
+        userId: user?.id || null,
+        phoneNumber,
         hotspotNas: nasId,
         planId: selectedPlan.id,
         provider,
-        clientMac
+        clientMac,
       });
+
       setRadiusCreds(res.data.radiusCredentials);
+      if (res.data.roamingToken) {
+        localStorage.setItem('wimo_roaming_token', res.data.roamingToken);
+      }
+      setRemainingSeconds(selectedPlan.durationSeconds || 2700);
       setStep('CONNECTED');
-      
-      // Déclenche la connexion réelle sur le routeur local (CoovaChilli) si présent
+
       setTimeout(() => {
         if (routerFormRef.current && window.location.hostname !== 'localhost') {
           routerFormRef.current.submit();
         }
       }, 1500);
     } catch (err) {
-      setError('Échec du paiement ou de l’activation.');
+      setError(err.response?.data?.error || 'Échec du paiement ou de l’activation.');
     } finally {
       setLoading(false);
     }
   };
 
-  const isEducation = context?.hotspot?.organization?.type === 'EDUCATION';
+  // 4. Activation par Code Ticket Prépayé (Voucher)
+  const handleRedeemVoucher = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      const res = await axios.post(`${API_URL}/voucher/redeem`, {
+        code: voucherCode,
+        phoneNumber,
+        hotspotNas: nasId,
+        clientMac,
+      });
+
+      setRadiusCreds(res.data.radiusCredentials);
+      setRemainingSeconds(res.data.plan?.durationSeconds || 2700);
+      setStep('CONNECTED');
+
+      setTimeout(() => {
+        if (routerFormRef.current && window.location.hostname !== 'localhost') {
+          routerFormRef.current.submit();
+        }
+      }, 1500);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Code ticket invalide ou déjà utilisé.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isEducation =
+    context?.hotspot?.organization?.type === 'EDUCATION' ||
+    nasId.startsWith('UNIV_') ||
+    nasId.startsWith('ECOLE_');
+
+  const isInstitution =
+    context?.hotspot?.organization?.type === 'INSTITUTION' ||
+    nasId.startsWith('INST_') ||
+    nasId.startsWith('CORP_');
+
 
   return (
     <div className="min-h-screen bg-stone-100 text-stone-900 flex flex-col items-center justify-center p-4 font-sans">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
-        
         {/* En-tête dynamique selon le lieu (Taxi/Bus ou Université/Institution) */}
-        <div className="bg-stone-900 text-white p-6 text-center relative">
+        <div className="bg-stone-900 !text-white p-6 text-center relative">
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            title="Afficher le QR Code de ce Wi-Fi"
+            className="absolute right-4 top-4 p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-400 transition"
+          >
+            <QrCode className="w-5 h-5" />
+          </button>
+
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-700/30 border border-amber-500/40 mb-3">
             <Wifi className="w-6 h-6 text-amber-400" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight !text-white">
             {context?.hotspot?.organization?.name || 'WIMO Wi-Fi RDC'}
           </h1>
           <p className="text-xs text-stone-300 mt-1 flex items-center justify-center gap-1.5">
-            {isEducation ? <GraduationCap className="w-4 h-4 text-amber-400" /> : <Bus className="w-4 h-4 text-amber-400" />}
-            {context?.hotspot?.locationName || 'Point d’accès sécurisé'}
+            {isEducation ? (
+              <GraduationCap className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Bus className="w-4 h-4 text-amber-400" />
+            )}
+            {context?.hotspot?.locationName || `Point d’accès : ${nasId}`}
           </p>
         </div>
 
@@ -125,9 +294,31 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
             </div>
           )}
 
-          {/* ÉTAPE 1 : IDENTIFICATION */}
+          {/* ÉTAPE 1 : IDENTIFICATION (Surtout pour Écoles / Universités ou comptes vérifiés) */}
           {step === 'AUTH' && (
             <form onSubmit={handleSendOtp} className="space-y-4">
+              {isEducation && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="w-5 h-5 text-amber-700 shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold text-stone-900">Portail Étudiant & Intranet</p>
+                      <p className="text-[11px] text-stone-600">Accès gratuit aux ressources académiques</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemainingSeconds(7200);
+                      setStep('CONNECTED');
+                    }}
+                    className="px-3 py-1.5 bg-amber-700 !text-white text-xs font-semibold rounded-lg"
+                  >
+                    Accéder
+                  </button>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
                   Numéro de téléphone (RDC)
@@ -164,10 +355,27 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-stone-900 hover:bg-stone-800 text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2"
+                className="w-full py-3 bg-stone-900 hover:bg-stone-800 !text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continuer vers le Wi-Fi'}
               </button>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setStep('PLANS')}
+                  className="text-amber-800 font-semibold hover:underline"
+                >
+                  Achat rapide sans SMS →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep('VOUCHER')}
+                  className="text-stone-600 hover:text-stone-900 flex items-center gap-1 font-medium"
+                >
+                  <Ticket className="w-3.5 h-3.5" /> J'ai un code ticket
+                </button>
+              </div>
             </form>
           )}
 
@@ -189,78 +397,105 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-amber-800 hover:bg-amber-900 text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2"
+                className="w-full py-3 bg-amber-800 hover:bg-amber-900 !text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Vérifier le code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep('AUTH')}
+                className="w-full text-center text-xs text-stone-500 hover:text-stone-800"
+              >
+                ← Modifier le numéro
               </button>
             </form>
           )}
 
-                   {/* ÉTAPE 3 : CHOIX DU FORFAIT & MOBILE MONEY */}
+          {/* ÉTAPE 3 : CHOIX DU FORFAIT & PAIEMENT EXPRESS MOBILE MONEY */}
           {step === 'PLANS' && (
-            <div className="space-y-5">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">
-                  1. Choisissez votre forfait
-                </label>
-                <div className="space-y-2.5">
-                  {context?.plans?.map((plan) => {
-                    const isSelected = selectedPlan?.id === plan.id;
-                    return (
-                      <div
-                        key={plan.id}
-                        onClick={() => setSelectedPlan(plan)}
-                        className={`p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
-                          isSelected
-                            ? 'border-amber-700 bg-amber-50/60 ring-1 ring-amber-700'
-                            : 'border-stone-200 hover:border-stone-300 bg-stone-50/50'
-                        }`}
-                      >
-                        <div>
-                          <p className="font-bold text-sm text-stone-900">{plan.name}</p>
-                          <p className="text-xs text-stone-500">
-                            Débit max : {(plan.bandwidthDownKbps / 1024).toFixed(0)} Mbps
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <span className="font-extrabold text-sm text-amber-800">
-                            {plan.priceCdf === 0 ? 'GRATUIT' : `${plan.priceCdf.toLocaleString()} FC`}
-                          </span>
-                          {plan.priceUsd > 0 && (
-                            <p className="text-[11px] text-stone-400">~${plan.priceUsd}</p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                  Forfaits disponibles
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStep('VOUCHER')}
+                  className="text-xs text-amber-800 font-semibold flex items-center gap-1 hover:underline"
+                >
+                  <Ticket className="w-3.5 h-3.5" /> Code Ticket
+                </button>
               </div>
 
-              {/* Sélection Mobile Money uniquement si le forfait est payant */}
-              {selectedPlan?.priceCdf > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">
-                    2. Paiement Mobile Money
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'MPESA', label: 'M-Pesa', color: 'border-red-600 text-red-700 bg-red-50' },
-                      { id: 'AIRTEL', label: 'Airtel Money', color: 'border-red-500 text-red-600 bg-red-50' },
-                      { id: 'ORANGE', label: 'Orange Money', color: 'border-orange-500 text-orange-700 bg-orange-50' }
-                    ].map((op) => (
-                      <button
-                        key={op.id}
-                        type="button"
-                        onClick={() => setProvider(op.id)}
-                        className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition ${
-                          provider === op.id
-                            ? op.color + ' ring-1 ring-current'
-                            : 'border-stone-200 text-stone-600 bg-white hover:bg-stone-50'
-                        }`}
-                      >
-                        {op.label}
-                      </button>
-                    ))}
+              <div className="space-y-2.5">
+                {(context?.plans || []).map((plan) => {
+                  const isSelected = selectedPlan?.id === plan.id;
+                  return (
+                    <div
+                      key={plan.id}
+                      onClick={() => setSelectedPlan(plan)}
+                      className={`p-3.5 rounded-xl border-2 cursor-pointer transition flex items-center justify-between ${
+                        isSelected
+                          ? 'border-amber-700 bg-amber-50/60'
+                          : 'border-stone-200 hover:border-stone-300 bg-white'
+                      }`}
+                    >
+                      <div>
+                        <p className="font-bold text-sm text-stone-900">{plan.name}</p>
+                        <p className="text-xs text-stone-500">
+                          {Math.round(plan.durationSeconds / 60)} min •{' '}
+                          {plan.dataLimitMb ? `${plan.dataLimitMb} Mo` : 'Données illimitées'}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-extrabold text-sm text-amber-800">
+                          {plan.priceCdf === 0 ? 'GRATUIT' : `${plan.priceCdf} FC`}
+                        </p>
+                        {plan.priceUsd > 0 && (
+                          <p className="text-[11px] text-stone-400">ou ${plan.priceUsd}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {selectedPlan && selectedPlan.priceCdf > 0 && (
+                <div className="space-y-3 pt-2 border-t border-stone-100">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-600 mb-1.5">
+                      Paiement Mobile Money (RDC)
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['MPESA', 'AIRTEL', 'ORANGE'].map((op) => (
+                        <button
+                          key={op}
+                          type="button"
+                          onClick={() => setProvider(op)}
+                          className={`py-2 rounded-lg text-xs font-bold border transition ${
+                            provider === op
+                              ? 'bg-stone-900 !text-white border-stone-900'
+                              : 'bg-stone-50 text-stone-700 border-stone-200'
+                          }`}
+                        >
+                          {op}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-600 mb-1">
+                      Numéro de paiement
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="+243 81 000 0000"
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-sm focus:outline-none focus:border-amber-700"
+                    />
                   </div>
                 </div>
               )}
@@ -269,111 +504,148 @@ const PORTAL_URL = import.meta.env.VITE_PORTAL_URL || window.location.origin;
                 type="button"
                 onClick={handleActivateWifi}
                 disabled={loading || !selectedPlan}
-                className="w-full py-3.5 bg-stone-900 hover:bg-stone-800 text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md"
+                className="w-full py-3.5 bg-amber-700 hover:bg-amber-800 !text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md"
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4 text-amber-400" />
+                    <Zap className="w-4 h-4" />
                     {selectedPlan?.priceCdf === 0
-                      ? 'Activer mon accès gratuit'
-                      : `Payer ${selectedPlan?.priceCdf?.toLocaleString()} FC & Connecter`}
+                      ? 'Activer l’accès gratuit'
+                      : `Payer ${selectedPlan?.priceCdf || ''} FC & Connecter`}
                   </>
                 )}
               </button>
             </div>
           )}
 
-          {/* ÉTAPE 4 : CONNECTÉ + FORMULAIRE CACHÉ POUR ROUTEUR COOVACHILLI */}
-          {step === 'CONNECTED' && (
-            <div className="text-center space-y-4 py-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-700">
-                <CheckCircle2 className="w-9 h-9" />
-              </div>
-              <div>
-                <h2 className="text-lg font-extrabold text-stone-900">Connexion Wi-Fi Active !</h2>
+          {/* ÉTAPE ALTERNATIVE : CODE TICKET PRÉPAYÉ (VOUCHER) */}
+          {step === 'VOUCHER' && (
+            <form onSubmit={handleRedeemVoucher} className="space-y-4">
+              <div className="text-center">
+                <div className="inline-flex p-2.5 rounded-full bg-amber-100 text-amber-800 mb-2">
+                  <Ticket className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-sm text-stone-900">Activer un ticket prépayé</h3>
                 <p className="text-xs text-stone-500 mt-1">
-                  Votre appareil est désormais autorisé sur le réseau <span className="font-semibold">{nasId}</span>.
+                  Saisissez le code acheté auprès du receveur, du chauffeur ou de la cantine.
                 </p>
               </div>
 
-              {radiusCreds && (
-                <div className="p-3 bg-stone-100 rounded-xl text-left text-xs font-mono text-stone-600 space-y-1 border border-stone-200">
-                  <p>Session : <span className="font-bold text-stone-900">{radiusCreds.username}</span></p>
-                  <p>MAC : <span className="font-bold text-stone-900">{clientMac}</span></p>
+              <input
+                type="text"
+                required
+                value={voucherCode}
+                onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                placeholder="Ex: WIMO-8492"
+                className="w-full text-center tracking-widest font-mono text-lg font-bold py-3 bg-stone-50 border border-stone-300 rounded-xl uppercase focus:outline-none focus:border-amber-700"
+              />
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 bg-stone-900 hover:bg-stone-800 !text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2"
+              >
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Valider le ticket'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStep('PLANS')}
+                className="w-full text-center text-xs text-stone-500 hover:text-stone-800"
+              >
+                ← Retour aux forfaits Mobile Money
+              </button>
+            </form>
+          )}
+
+          {/* ÉTAPE 4 : CONNECTÉ + COMPTE À REBOURS + ROAMING */}
+          {step === 'CONNECTED' && (
+            <div className="text-center space-y-4 py-2">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100 text-emerald-700">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                  Pass Roaming Multi-Véhicules Actif
+                </span>
+                <h2 className="text-lg font-bold text-stone-900 mt-2">Connexion Internet Active</h2>
+                <p className="text-xs text-stone-500 mt-1">
+                  Votre session reste valide si vous montez dans un autre véhicule partenaire WIMO.
+                </p>
+              </div>
+
+              {remainingSeconds > 0 && (
+                <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+                  <p className="text-[11px] uppercase tracking-wider text-stone-500 flex items-center justify-center gap-1">
+                    <Clock className="w-3.5 h-3.5" /> Temps restant estimé
+                  </p>
+                  <p className="text-2xl font-mono font-extrabold text-stone-900 mt-0.5">
+                    {formatTime(remainingSeconds)}
+                  </p>
                 </div>
               )}
 
-              {/* Formulaire invisible soumis automatiquement vers le routeur local */}
-              <form
-                ref={routerFormRef}
-                method="POST"
-                action={`http://${uamIp}:${uamPort}/logon`}
-                className="hidden"
-              >
-                <input type="hidden" name="username" value={radiusCreds?.username || ''} />
-                <input type="hidden" name="password" value={radiusCreds?.password || ''} />
-              </form>
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStep('PLANS')}
+                  className="py-2.5 bg-amber-700 hover:bg-amber-800 !text-white font-semibold rounded-xl text-xs transition"
+                >
+                  + Prolonger le pass
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(true)}
+                  className="py-2.5 bg-stone-900 hover:bg-stone-800 !text-white font-semibold rounded-xl text-xs transition flex items-center justify-center gap-1.5"
+                >
+                  <QrCode className="w-3.5 h-3.5" /> Partager le Wi-Fi
+                </button>
+              </div>
+
+              {/* Formulaire invisible de soumission automatique vers le routeur local CoovaChilli/MikroTik */}
+              {radiusCreds && (
+                <form
+                  ref={routerFormRef}
+                  action={`http://${uamIp}:${uamPort}/logon`}
+                  method="GET"
+                  className="hidden"
+                >
+                  <input type="hidden" name="username" value={radiusCreds.username} />
+                  <input type="hidden" name="password" value={radiusCreds.password} />
+                </form>
+              )}
             </div>
           )}
+        </div>
 
-                          {/* Pied de page sécurité + Bouton permanent QR Code */}
-          <div className="mt-6 pt-4 border-t border-stone-100 flex flex-col items-center gap-3 relative z-20">
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="w-full py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 !text-stone-900 font-semibold text-xs flex items-center justify-center gap-2 border border-stone-300 cursor-pointer transition"
-            >
-              <QrCode className="w-4 h-4 text-amber-700" />
-              <span>Afficher le QR Code de ce Wi-Fi</span>
-            </button>
-
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-stone-400">
-              <ShieldCheck className="w-4 h-4 text-amber-700" />
-              <span>Navigation chiffrée & isolation client • WIMO RDC</span>
-            </div>
-          </div>
-
-         </div>
+        {/* Pied de page sécurité */}
+        <div className="bg-stone-50 px-6 py-3 border-t border-stone-200 flex items-center justify-center gap-2 text-[11px] text-stone-500">
+          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <span>Réseau isolé et chiffré • Propulsé par WIMO RDC</span>
+        </div>
       </div>
 
-      {/* COLLEZ LA MODALE ICI (juste avant le dernier </div>) */}
+      {/* Modale QR Code pour partage rapide ou impression */}
       {showQrModal && (
-        <div
-          onClick={() => setShowQrModal(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(12, 10, 9, 0.8)', zIndex: 9999 }}
-          className="flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl border border-stone-200 relative"
-          >
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl p-6 max-w-xs w-full text-center relative shadow-2xl">
             <button
               type="button"
               onClick={() => setShowQrModal(false)}
-              className="absolute top-3 right-3 p-1.5 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-100 cursor-pointer"
+              className="absolute right-3 top-3 p-1.5 rounded-full hover:bg-stone-100 text-stone-500"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
-
-            <h3 className="text-base font-extrabold !text-stone-900">Scanner pour se connecter</h3>
-            <p className="text-xs !text-stone-500 mt-1 mb-4">
-              {context?.hotspot?.locationName || nasId}
-            </p>
-
-            <div className="bg-stone-50 p-4 rounded-xl border-2 border-dashed border-stone-300 inline-block">
-              <QRCodeSVG
-                value={`${window.location.origin}/connect?nas=${nasId}`}
-                size={180}
-                fgColor="#1c1917"
-                bgColor="#fafaf9"
-                level="H"
-              />
+            <h3 className="font-bold text-base text-stone-900 mb-1">Scanner pour le Wi-Fi</h3>
+            <p className="text-xs text-stone-500 mb-4">{nasId}</p>
+            <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl inline-block mb-4">
+              <QRCodeSVG value={`${PORTAL_URL}/connect?nas=${nasId}`} size={180} />
             </div>
-
-            <p className="mt-4 text-[11px] font-mono !text-stone-600">
-              Borne : {nasId}
+            <p className="text-[11px] text-stone-500">
+              Scannez ce code avec l’appareil photo de votre téléphone pour accéder à Internet.
             </p>
           </div>
         </div>
