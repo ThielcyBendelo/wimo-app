@@ -3,37 +3,132 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>404 - Page non trouvée</title>
+    <title>404 - Page introuvable | WIMO RDC</title>
     <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
       body {
-        background: #18181b;
-        color: #fff;
-        font-family: Arial, sans-serif;
+        background-color: #0c0a09;
+        color: #fafaf9;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        min-height: 100vh;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        height: 100vh;
-        margin: 0;
+        padding: 1.5rem;
+      }
+      .card {
+        background-color: #1c1917;
+        border: 1px solid #292524;
+        border-radius: 1.5rem;
+        max-width: 440px;
+        width: 100%;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background-color: rgba(180, 83, 9, 0.2);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fbbf24;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        margin-bottom: 1.25rem;
+      }
+      .code {
+        font-size: 4.5rem;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        background: linear-gradient(135deg, #fbbf24 0%, #b45309 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.75rem;
       }
       h1 {
-        font-size: 4rem;
-        color: #a21caf;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 0.6rem;
       }
       p {
-        font-size: 1.5rem;
-        margin-top: 1rem;
+        font-size: 0.875rem;
+        color: #a8a29e;
+        line-height: 1.55;
+        margin-bottom: 1.75rem;
       }
-      a {
-        color: #38bdf8;
-        text-decoration: underline;
-        margin-top: 2rem;
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .btn-primary {
+        display: block;
+        background-color: #b45309;
+        color: #ffffff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.875rem;
+        padding: 0.85rem 1.25rem;
+        border-radius: 0.85rem;
+        transition: background-color 0.2s ease;
+      }
+      .btn-primary:hover {
+        background-color: #92400e;
+      }
+      .btn-secondary {
+        display: block;
+        background-color: #292524;
+        color: #e7e5e4;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.825rem;
+        padding: 0.8rem 1.25rem;
+        border-radius: 0.85rem;
+        border: 1px solid #44403c;
+        transition: background-color 0.2s ease;
+      }
+      .btn-secondary:hover {
+        background-color: #3f3b38;
+      }
+      .footer-note {
+        margin-top: 1.5rem;
+        font-size: 0.7rem;
+        color: #78716c;
       }
     </style>
   </head>
   <body>
-    <h1>404</h1>
-    <p>Oups, cette page n'existe pas ou a été déplacée.</p>
-    <a href="/">Retour à l'accueil</a>
+    <main class="card">
+      <div class="badge">
+        <span>●</span> WIMO Wi-Fi RDC
+      </div>
+      <div class="code">404</div>
+      <h1>Lien introuvable ou expiré</h1>
+      <p>
+        La page ou le QR Code que vous tentez d’ouvrir n’existe plus ou a été déplacé. Vous pouvez revenir à l’accueil ou accéder directement au portail Wi-Fi.
+      </p>
+      <div class="actions">
+        <a href="/connect?nas=TAXI_KIN_042" class="btn-primary">
+          Ouvrir le Portail Wi-Fi
+        </a>
+        <a href="/" class="btn-secondary">
+          Retour à l’accueil WIMO
+        </a>
+      </div>
+      <div class="footer-note">
+        Infrastructure Réseau Sécurisée • République Démocratique du Congo
+      </div>
+    </main>
   </body>
 </html>
